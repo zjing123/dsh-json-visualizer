@@ -44,3 +44,24 @@ export function nodeToJson(source: string, node: Node, depth = 0): string {
   if (node.type === 'null') return 'null';
   return 'null';
 }
+
+/** Compact one-line JSON for the same node, keeping the source number spelling. */
+export function nodeToCompactJson(source: string, node: Node): string {
+  if (node.type === 'object') {
+    const members = node.children ?? [];
+    return `{${members.map((member) => {
+      const keyNode = member.children?.[0];
+      const valueNode = member.children?.[1];
+      const key = keyNode?.type === 'string' ? JSON.stringify(keyNode.value ?? '') : '""';
+      return `${key}:${valueNode ? nodeToCompactJson(source, valueNode) : 'null'}`;
+    }).join(',')}}`;
+  }
+  if (node.type === 'array') {
+    return `[${(node.children ?? []).map((item) => nodeToCompactJson(source, item)).join(',')}]`;
+  }
+  if (node.type === 'string') return JSON.stringify(node.value ?? '');
+  if (node.type === 'number') return source.slice(node.offset, node.offset + node.length);
+  if (node.type === 'boolean') return node.value === true ? 'true' : 'false';
+  if (node.type === 'null') return 'null';
+  return 'null';
+}

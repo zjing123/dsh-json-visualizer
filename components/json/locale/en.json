@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "JSON visualizer",
+    "description": "View .json and .jsonc files in the right Sidebar file preview as a graph, a type-colored tree, or read-only source. The tree has an Inspect node panel that shows and copies the selected subtree as JSON."
+  }
+}

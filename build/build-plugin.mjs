@@ -2,9 +2,25 @@ import { readFile, writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { build } from 'esbuild';
 
-const pluginRoot = resolve(import.meta.dirname, '..');
-const entry = resolve(pluginRoot, 'src/client/index.ts');
-const outfile = resolve(pluginRoot, 'lib/client.js');
+const buildRoot = import.meta.dirname;
+const pluginRoot = resolve(buildRoot, '..');
+
+const targets = [
+  {
+    format: 'json',
+    entry: resolve(pluginRoot, 'src/client/entries/json.ts'),
+    outfile: resolve(pluginRoot, 'components/json/client.js'),
+    moduleId: 'dsh-json-visualizer',
+    workerPath: '/dsh-json-visualizer/elk-worker.js',
+  },
+  {
+    format: 'yaml',
+    entry: resolve(pluginRoot, 'src/client/entries/yaml.ts'),
+    outfile: resolve(pluginRoot, 'components/yaml/client.js'),
+    moduleId: 'dsh-yaml-visualizer',
+    workerPath: '/dsh-yaml-visualizer/elk-worker.js',
+  },
+];
 
 function replaceOnce(code, before, after, label) {
   if (code.split(before).length !== 2) {
@@ -13,7 +29,7 @@ function replaceOnce(code, before, after, label) {
   return code.replace(before, after);
 }
 
-function graphCorrections() {
+function graphCorrections(workerPath) {
   return {
     name: 'graph-corrections',
     setup(build) {
@@ -23,7 +39,7 @@ function graphCorrections() {
         if ([...code.matchAll(embeddedWorker)].length !== 1) {
           throw new Error('Review Reaflow worker adaptation before upgrading.');
         }
-        code = code.replace(embeddedWorker, 'const workerUrl = new URL("/dsh-json-visualizer/elk-worker.js", self.location).href;');
+        code = code.replace(embeddedWorker, `const workerUrl = new URL(${JSON.stringify(workerPath)}, self.location).href;`);
         code = code.replace(
           'const isBrowser = typeof window !== "undefined" && typeof Worker !== "undefined";',
           'const isBrowser = true;',
@@ -64,34 +80,38 @@ function graphCorrections() {
   };
 }
 
-const result = await build({
-  entryPoints: [entry],
-  outfile,
-  bundle: true,
-  format: 'cjs',
-  platform: 'browser',
-  target: 'es2022',
-  metafile: true,
-  jsx: 'automatic',
-  minify: true,
-  legalComments: 'none',
-  loader: { '.css': 'text' },
-  external: ['react', 'react-dom', 'react/jsx-runtime', 'react-dom/client'],
-  nodePaths: [resolve(import.meta.dirname, 'node_modules')],
-  plugins: [graphCorrections()],
-  banner: {
-    js: `window.__ModuleLoader__.load({
-  id: "dsh-json-visualizer",
+const inputs = {};
+for (const target of targets) {
+  const result = await build({
+    entryPoints: [target.entry],
+    outfile: target.outfile,
+    bundle: true,
+    format: 'cjs',
+    platform: 'browser',
+    target: 'es2022',
+    metafile: true,
+    jsx: 'automatic',
+    minify: true,
+    legalComments: 'none',
+    loader: { '.css': 'text' },
+    external: ['react', 'react-dom', 'react/jsx-runtime', 'react-dom/client'],
+    nodePaths: [resolve(buildRoot, 'node_modules')],
+    plugins: [graphCorrections(target.workerPath)],
+    banner: {
+      js: `window.__ModuleLoader__.load({
+  id: ${JSON.stringify(target.moduleId)},
   factory: (require) => {
     var module = { exports: {} };
     var exports = module.exports;`,
-  },
-  footer: {
-    js: `    return module.exports;
+    },
+    footer: {
+      js: `    return module.exports;
   }
 });`,
-  },
-});
+    },
+  });
+  Object.assign(inputs, result.metafile.inputs);
+  console.log(`Built ${target.outfile}`);
+}
 
-await writeFile(resolve(import.meta.dirname, 'meta.json'), JSON.stringify(result.metafile, null, 2));
-console.log(`Built ${outfile}`);
+await writeFile(resolve(buildRoot, 'meta.json'), JSON.stringify({ inputs }, null, 2));

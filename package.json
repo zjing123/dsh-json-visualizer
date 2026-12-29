@@ -3,18 +3,17 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "Read-only JSON/JSONC/YAML graph, tree and source viewer with a node inspector for the DSH right Sidebar file preview.",
+  "description": "Read-only JSON/JSONC/YAML graph, tree and source viewer for the DSH right Sidebar file preview, with independently toggleable JSON and YAML components and a read-only node inspector.",
   "license": "MIT",
-  "main": "lib/index.js",
   "exports": {
-    ".": "./lib/index.js",
-    "./client": "./lib/client.js",
+    ".": "./components/json/index.js",
     "./package.json": "./package.json",
     "./locale/*.json": "./locale/*.json",
     "./icon": "./icon.svg"
   },
   "files": [
-    "lib",
+    "lib/assets",
+    "components",
     "cordis.patch.yml",
     "locale/*.json",
     "icon.svg",
@@ -22,17 +21,6 @@
     "THIRD_PARTY_NOTICES.md",
     "licenses"
   ],
-  "dsh": {
-    "bundle": {
-      "patch": "./cordis.patch.yml"
-    },
-    "client": {
-      "platform": "web",
-      "inject": [
-        "@deepseek-ai/dsh-client-ui-sidebar-documentpreview"
-      ]
-    }
-  },
   "engines": {
     "dsh": "^0.4.0-rc.1"
   },
@@ -40,5 +28,14 @@
     "type": "git",
     "url": "https://github.com/zjing123/dsh-json-visualizer.git"
   },
-  "homepage": "https://github.com/zjing123/dsh-json-visualizer#readme"
+  "homepage": "https://github.com/zjing123/dsh-json-visualizer#readme",
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  },
+  "dependencies": {
+    "dsh-json-visualizer": "file:./components/json",
+    "dsh-yaml-visualizer": "file:./components/yaml"
+  }
 }

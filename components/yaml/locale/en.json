@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "YAML visualizer",
+    "description": "View .yaml and .yml files in the right Sidebar file preview as a graph, a type-colored tree, or read-only source. The tree has an Inspect node panel that shows and copies the selected subtree as JSON."
+  }
+}

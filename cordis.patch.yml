@@ -1,3 +1,5 @@
 - insert:
-    - id: json-yaml-visualizer
+    - id: json-visualizer
       name: 'dsh-json-visualizer'
+    - id: yaml-visualizer
+      name: 'dsh-yaml-visualizer'

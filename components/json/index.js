@@ -3,14 +3,15 @@ import { readFileSync } from 'node:fs';
 export const inject = ['webServer'];
 
 const WORKER_PATH = '/dsh-json-visualizer/elk-worker.js';
+const WORKER_URL = new URL('../../lib/assets/elk-worker.min.js', import.meta.url);
 
 /**
- * Serve the packaged ELK worker from the application origin so the JSONCrack canvas can
+ * Serve the packaged ELK worker for the JSON component so the graph view can
  * construct it under the web client's content security policy.
  * @param ctx - owning Host plugin context.
  */
 export function apply(ctx) {
-  const worker = readFileSync(new URL('./assets/elk-worker.min.js', import.meta.url));
+  const worker = readFileSync(WORKER_URL);
   ctx.effect(() => ctx.webServer.register({
     kind: 'exact',
     path: WORKER_PATH,

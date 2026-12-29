@@ -561,98 +561,93 @@
   background: var(--dsh-jv-base);
 }
 
-.dsh-jv-tree-layout {
+.dsh-jv-tree-body {
   display: flex;
   flex: 1 1 auto;
   position: relative;
   min-width: 0;
   min-height: 0;
-  container-type: inline-size;
 }
 
-.dsh-jv-tree-column {
-  display: flex;
-  flex: 1 1 auto;
-  flex-direction: column;
-  min-width: 0;
-  min-height: 0;
-}
-
+/* Floating inspector, modeled on JSON-handle's node panel. It overlays the
+   tree instead of narrowing it, and remains fully read-only. */
 .dsh-jv-tree-inspector {
   display: flex;
-  flex: 0 0 clamp(220px, 40%, 340px);
+  position: absolute;
+  z-index: 6;
+  top: 8px;
+  right: 8px;
+  bottom: 8px;
   flex-direction: column;
+  gap: 8px;
+  width: min(400px, calc(100% - 16px));
   min-width: 0;
   min-height: 0;
-  border-left: 1px solid var(--dsh-jv-border);
-  background: var(--dsh-jv-surface);
+  padding: 12px;
+  overflow: hidden;
+  border: 1px solid var(--dsh-jv-border-strong);
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--dsh-jv-tree-selected-bg) 18%, var(--dsh-jv-surface));
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.18);
 }
 
-.dsh-jv-tree-inspector-header {
-  display: flex;
-  flex: 0 0 auto;
-  align-items: center;
-  gap: 8px;
-  min-height: 36px;
-  padding: 6px 8px 6px 12px;
-  border-bottom: 1px solid var(--dsh-jv-border);
-}
-
-.dsh-jv-tree-inspector-title {
-  color: var(--dsh-jv-text);
-  font-size: 11px;
-  font-weight: 600;
-}
-
-.dsh-jv-tree-inspector-status {
-  color: var(--dsh-jv-success);
-  font-size: 10px;
-}
-
-.dsh-jv-tree-inspector-header .dsh-jv-button {
-  margin-left: auto;
-}
-
-.dsh-jv-tree-inspector-meta {
+.dsh-jv-tree-inspector-row {
   display: flex;
   flex: 0 0 auto;
   flex-wrap: wrap;
   align-items: center;
-  gap: 6px 8px;
-  padding: 10px 12px 0;
+  gap: 6px;
+  min-width: 0;
 }
 
-.dsh-jv-tree-inspector-path {
-  display: inline-flex;
+.dsh-jv-tree-inspector-label {
+  flex: 0 0 auto;
+  color: var(--dsh-jv-muted);
+  font-size: 11px;
+  white-space: nowrap;
+}
+
+.dsh-jv-tree-inspector-input {
+  flex: 1 1 110px;
+  min-width: 0;
+  height: 26px;
+  padding: 0 7px;
+  border: 1px solid var(--dsh-jv-border);
+  border-radius: 6px;
+  background: var(--dsh-jv-base);
+  color: var(--dsh-jv-text);
+  font-family: var(--dsh-jv-code-font);
+  font-size: 11px;
+  outline: none;
+}
+
+.dsh-jv-tree-inspector-input.is-key {
+  flex: 1 1 90px;
+}
+
+.dsh-jv-tree-inspector-buttons {
+  display: flex;
+  flex: 0 0 auto;
   flex-wrap: wrap;
   align-items: center;
   gap: 4px;
-  min-width: 0;
-  color: var(--dsh-jv-muted);
-  font-size: 10px;
 }
 
-.dsh-jv-tree-inspector-path code {
-  color: var(--dsh-jv-accent);
-  font-family: var(--dsh-jv-code-font);
-  font-size: 11px;
-  overflow-wrap: anywhere;
-}
-
-.dsh-jv-tree-inspector-hint {
+.dsh-jv-tree-inspector-status {
   flex: 0 0 auto;
-  margin: 6px 12px 0;
-  color: var(--dsh-jv-muted);
+  color: var(--dsh-jv-success);
   font-size: 10px;
-  line-height: 1.4;
+  white-space: nowrap;
 }
 
 .dsh-jv-tree-inspector-json {
   flex: 1 1 auto;
-  min-height: 0;
-  margin: 10px 12px 12px;
-  padding: 10px 12px;
+  width: 100%;
+  min-height: 100px;
+  margin: 0;
+  padding: 8px 10px;
   overflow: auto;
+  resize: none;
   border: 1px solid var(--dsh-jv-border);
   border-radius: 8px;
   background: var(--dsh-jv-base);
@@ -664,21 +659,39 @@
   tab-size: 2;
 }
 
-@container (max-width: 560px) {
-  .dsh-jv-tree-inspector {
-    position: absolute;
-    z-index: 4;
-    top: 0;
-    right: 0;
-    bottom: 0;
-    width: min(320px, 88%);
-    border-left: 1px solid var(--dsh-jv-border-strong);
-    box-shadow: -8px 0 24px rgba(0, 0, 0, 0.18);
-  }
+.dsh-jv-tree-inspector-actions {
+  display: flex;
+  flex: 0 0 auto;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+}
+
+.dsh-jv-tree-inspector-options {
+  display: flex;
+  flex: 0 0 auto;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  color: var(--dsh-jv-muted);
+  font-size: 11px;
+}
+
+.dsh-jv-tree-inspector-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  cursor: pointer;
+}
+
+.dsh-jv-tree-inspector-check input {
+  margin: 0;
+  accent-color: var(--dsh-jv-accent);
 }
 
 .dsh-jv-tree-scroll {
   flex: 1 1 auto;
+  min-width: 0;
   min-height: 0;
   overflow: auto;
   padding: 6px 10px 10px;

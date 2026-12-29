@@ -1,15 +1,24 @@
-import { existsSync } from 'node:fs';
+import { existsSync, lstatSync, renameSync } from 'node:fs';
 import { symlink, rm } from 'node:fs/promises';
 import { spawnSync } from 'node:child_process';
 import { resolve } from 'node:path';
 
 const here = import.meta.dirname;
-const link = resolve(here, '../node_modules');
-const target = resolve(here, 'node_modules');
+const pluginModules = resolve(here, '../node_modules');
+const buildModules = resolve(here, 'node_modules');
+const stash = resolve(here, '../.node_modules-components');
 let created = false;
+let stashed = false;
 try {
-  if (!existsSync(link)) {
-    await symlink(target, link, 'dir');
+  // The plugin root's node_modules links its runtime component packages. Type
+  // checking needs the build toolchain's packages and their @types instead, so
+  // keep the component links aside while the compiler runs.
+  if (existsSync(pluginModules) && !lstatSync(pluginModules).isSymbolicLink()) {
+    renameSync(pluginModules, stash);
+    stashed = true;
+  }
+  if (!existsSync(pluginModules)) {
+    await symlink(buildModules, pluginModules, 'dir');
     created = true;
   }
   const result = spawnSync(
@@ -19,5 +28,6 @@ try {
   );
   process.exitCode = result.status ?? 1;
 } finally {
-  if (created) await rm(link, { recursive: true, force: true });
+  if (created) await rm(pluginModules, { recursive: true, force: true });
+  if (stashed) renameSync(stash, pluginModules);
 }

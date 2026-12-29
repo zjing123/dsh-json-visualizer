@@ -469,7 +469,9 @@ export function Visualizer(props: VisualizerProps) {
                     inspect={valid.inspect}
                     t={tr}
                     onShowSource={showSource}
+                    onReveal={reveal}
                     inspectorOpen={inspectorOpen}
+                    onInspectorClose={() => setInspectorOpen(false)}
                   />
                 )
                 : problemText(analysis as Exclude<DocumentAnalysis, { kind: 'valid' }>, tr, reveal, showSource)}
