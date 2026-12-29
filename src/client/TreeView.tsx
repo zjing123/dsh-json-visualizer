@@ -1,7 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { parse, type JSONPath } from 'jsonc-parser';
+import { copyText } from './clipboard';
 import type { SourceValue } from './data/formats';
 import type { Translate } from './data/json';
+import { jsonNodeAt, nodeToJson, parseJsonTree } from './subset';
+import { typeLabel } from './type-label';
 
 type Container = Record<string, unknown> | unknown[];
 type ValueKind = 'object' | 'array' | 'string' | 'number' | 'boolean' | 'null' | 'other';
@@ -13,6 +16,7 @@ export type TreeViewProps = {
   inspect: (path: JSONPath) => SourceValue | null;
   t: Translate;
   onShowSource: () => void;
+  inspectorOpen: boolean;
 };
 
 const TOGGLE_INDENT = 20;
@@ -56,6 +60,21 @@ function pathLabel(rootLabel: string, path: JSONPath): string {
 
 function selectionId(path: JSONPath): string {
   return JSON.stringify(path);
+}
+
+function valueAtPath(value: unknown, path: JSONPath): unknown {
+  let current = value;
+  for (const part of path) {
+    if (current === null || typeof current !== 'object') return undefined;
+    if (Array.isArray(current)) {
+      if (typeof part !== 'number') return undefined;
+      current = current[part];
+    } else {
+      if (typeof part !== 'string') return undefined;
+      current = (current as Record<string, unknown>)[part];
+    }
+  }
+  return current;
 }
 
 /**
@@ -137,6 +156,62 @@ function ArrayTable({ rows, marginLeft }: { rows: Record<string, unknown>[]; mar
   );
 }
 
+function NodeInspector({
+  t, kind, path, json,
+}: {
+  t: Translate;
+  kind: ValueKind;
+  path: string;
+  json: string;
+}) {
+  const [status, setStatus] = useState<'idle' | 'copied' | 'failed'>('idle');
+  const timer = useRef<number | null>(null);
+  useEffect(() => () => {
+    if (timer.current !== null) window.clearTimeout(timer.current);
+  }, []);
+  const copy = async () => {
+    const ok = await copyText(json);
+    setStatus(ok ? 'copied' : 'failed');
+    if (timer.current !== null) window.clearTimeout(timer.current);
+    timer.current = window.setTimeout(() => setStatus('idle'), 1800);
+  };
+
+  return (
+    <aside className="dsh-jv-tree-inspector" aria-label={t('tree.inspectorTitle')}>
+      <div className="dsh-jv-tree-inspector-header">
+        <span className="dsh-jv-tree-inspector-title">{t('tree.inspectorTitle')}</span>
+        <span className="dsh-jv-tree-inspector-status" role="status" aria-live="polite">
+          {status === 'copied' ? t('tree.copied') : status === 'failed' ? t('tree.copyFailed') : ''}
+        </span>
+        <button type="button" className="dsh-jv-button is-small" onClick={() => void copy()}>
+          <svg
+            width="12"
+            height="12"
+            viewBox="0 0 16 16"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.4"
+            aria-hidden="true"
+          >
+            <rect x="5.5" y="5.5" width="8" height="8" rx="1.2" />
+            <path d="M3.5 10.5V3.5a1 1 0 0 1 1-1h7" />
+          </svg>
+          {t('tree.copyJson')}
+        </button>
+      </div>
+      <div className="dsh-jv-tree-inspector-meta">
+        <span className="dsh-jv-type">{typeLabel(kind, t)}</span>
+        <span className="dsh-jv-tree-inspector-path">
+          <span>{t('inspector.path')}</span>
+          <code>{path}</code>
+        </span>
+      </div>
+      <p className="dsh-jv-tree-inspector-hint">{t('tree.inspectorHint')}</p>
+      <pre className="dsh-jv-tree-inspector-json" tabIndex={0}>{json}</pre>
+    </aside>
+  );
+}
+
 function TreeRow({
   value, field, path, depth, parentKind, root, rootLabel, inspect, t,
   selected, onSelect, onHover, ancestors, isLast,
@@ -151,7 +226,7 @@ function TreeRow({
   inspect: TreeViewProps['inspect'];
   t: Translate;
   selected: string;
-  onSelect: (id: string) => void;
+  onSelect: (path: JSONPath) => void;
   onHover: (label: string) => void;
   /** One flag per ancestor column: whether that ancestor's guide line runs through this row. */
   ancestors: readonly boolean[];
@@ -202,7 +277,19 @@ function TreeRow({
                 aria-expanded={expanded}
                 onClick={toggle}
               >
-                {expanded ? '−' : '+'}
+                <svg
+                  width="9"
+                  height="9"
+                  viewBox="0 0 10 10"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.3"
+                  strokeLinecap="round"
+                  aria-hidden="true"
+                >
+                  <path d="M2 5h6" />
+                  {expanded ? null : <path d="M5 2v6" />}
+                </svg>
               </button>
             )
             : <span className="dsh-jv-tree-toggle-spacer" aria-hidden="true" />}
@@ -210,8 +297,16 @@ function TreeRow({
         <div className="dsh-jv-tree-box">
           <span
             className="dsh-jv-tree-span"
-            onClick={() => onSelect(id)}
+            role="button"
+            tabIndex={0}
+            onClick={() => onSelect(path)}
             onDoubleClick={container ? toggle : undefined}
+            onKeyDown={(event) => {
+              if (event.key === 'Enter' || event.key === ' ') {
+                event.preventDefault();
+                onSelect(path);
+              }
+            }}
           >
             <span className={`dsh-jv-tree-key ${keyClass}`}>{field === '' ? '""' : field}</span>
             <span className="dsh-jv-tree-colon">:</span>
@@ -278,9 +373,7 @@ function TreeRow({
   );
 }
 
-const ROOT_SELECTION = '[]';
-
-export function TreeView({ json, formatLabel, inspect, t, onShowSource }: TreeViewProps) {
+export function TreeView({ json, formatLabel, inspect, t, onShowSource, inspectorOpen }: TreeViewProps) {
   const parsed = useMemo(() => {
     try {
       return { ok: true as const, value: parse(json, [], { allowTrailingComma: true }) };
@@ -288,7 +381,22 @@ export function TreeView({ json, formatLabel, inspect, t, onShowSource }: TreeVi
       return { ok: false as const, value: undefined };
     }
   }, [json]);
-  const [selected, setSelected] = useState<string>(ROOT_SELECTION);
+  const tree = useMemo(() => parseJsonTree(json), [json]);
+  const [selectedPath, setSelectedPath] = useState<JSONPath>([]);
+  const selectedId = selectionId(selectedPath);
+  const selectedNode = useMemo(() => jsonNodeAt(tree, selectedPath), [tree, selectedPath]);
+  const selectedValue = useMemo(
+    () => valueAtPath(parsed.ok ? parsed.value : undefined, selectedPath),
+    [parsed, selectedPath],
+  );
+  const selectedJson = useMemo(() => {
+    if (selectedNode !== null) return nodeToJson(json, selectedNode);
+    try {
+      return JSON.stringify(selectedValue, null, 2) ?? 'null';
+    } catch {
+      return 'null';
+    }
+  }, [json, selectedNode, selectedValue]);
   const footerRef = useRef<HTMLDivElement>(null);
   const showPath = useCallback((label: string) => {
     const footer = footerRef.current;
@@ -300,7 +408,7 @@ export function TreeView({ json, formatLabel, inspect, t, onShowSource }: TreeVi
   }, []);
 
   useEffect(() => {
-    setSelected(ROOT_SELECTION);
+    setSelectedPath([]);
     clearPath();
   }, [json, clearPath]);
 
@@ -319,35 +427,47 @@ export function TreeView({ json, formatLabel, inspect, t, onShowSource }: TreeVi
 
   return (
     <div className="dsh-jv-tree-view">
-      <div
-        className="dsh-jv-tree-scroll"
-        role="tree"
-        aria-label={t('tree.label')}
-        onMouseLeave={clearPath}
-      >
-        <TreeRow
-          value={parsed.value}
-          field={formatLabel}
-          path={[]}
-          depth={0}
-          parentKind={null}
-          root
-          rootLabel={formatLabel}
-          inspect={inspect}
-          t={t}
-          selected={selected}
-          onSelect={setSelected}
-          onHover={showPath}
-          ancestors={[]}
-          isLast
-        />
+      <div className="dsh-jv-tree-layout">
+        <div className="dsh-jv-tree-column">
+          <div
+            className="dsh-jv-tree-scroll"
+            role="tree"
+            aria-label={t('tree.label')}
+            onMouseLeave={clearPath}
+          >
+            <TreeRow
+              value={parsed.value}
+              field={formatLabel}
+              path={[]}
+              depth={0}
+              parentKind={null}
+              root
+              rootLabel={formatLabel}
+              inspect={inspect}
+              t={t}
+              selected={selectedId}
+              onSelect={(next) => setSelectedPath(next)}
+              onHover={showPath}
+              ancestors={[]}
+              isLast
+            />
+          </div>
+          <div
+            ref={footerRef}
+            className="dsh-jv-tree-footer"
+            role="status"
+            aria-live="polite"
+          />
+        </div>
+        {inspectorOpen && (
+          <NodeInspector
+            t={t}
+            kind={kindOf(selectedValue)}
+            path={pathLabel(formatLabel, selectedPath)}
+            json={selectedJson}
+          />
+        )}
       </div>
-      <div
-        ref={footerRef}
-        className="dsh-jv-tree-footer"
-        role="status"
-        aria-live="polite"
-      />
     </div>
   );
 }

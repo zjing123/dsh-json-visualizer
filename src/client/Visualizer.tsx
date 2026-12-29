@@ -8,6 +8,9 @@ import {
 import { LIMITS, pathLabel } from './data/json';
 import { GraphTooltip } from './GraphTooltip';
 import { en } from './locales';
+import {
+  getDefaultView, subscribeDefaultView, type ViewMode,
+} from './preferences';
 import { TreeView } from './TreeView';
 import { typeLabel } from './type-label';
 
@@ -31,6 +34,7 @@ const ICON_PATHS = {
   expand: 'M9 9h6v6H9z M4 4h16v16H4z',
   grid: 'M4 4h16v16H4z M4 12h16 M12 4v16',
   close: 'M6 6l12 12 M18 6L6 18',
+  panel: 'M4 5h16v14H4z M14 5v14',
 } as const;
 
 type IconName = keyof typeof ICON_PATHS;
@@ -214,7 +218,13 @@ export function Visualizer(props: VisualizerProps) {
   );
   const valid = analysis?.kind === 'valid' ? analysis as ValidAnalysis : null;
 
-  const [view, setView] = useState<'graph' | 'tree' | 'source'>('tree');
+  const [view, setViewState] = useState<ViewMode>(() => getDefaultView());
+  const [inspectorOpen, setInspectorOpen] = useState(false);
+  const viewChosen = useRef(false);
+  const setView = useCallback((next: ViewMode) => {
+    viewChosen.current = true;
+    setViewState(next);
+  }, []);
   const [direction, setDirection] = useState<LayoutDirection>('RIGHT');
   const [grid, setGrid] = useState(true);
   const [selected, setSelected] = useState<NodeData | null>(null);
@@ -265,6 +275,15 @@ export function Visualizer(props: VisualizerProps) {
     codeNavigation.current = null;
     pendingReveal.current = null;
   }, [text, format]);
+
+  useEffect(() => {
+    viewChosen.current = false;
+    setViewState(getDefaultView());
+  }, [props.resourceAddress]);
+
+  useEffect(() => subscribeDefaultView(() => {
+    if (!viewChosen.current) setViewState(getDefaultView());
+  }), []);
 
   useEffect(() => {
     if (view !== 'source' || selection === null || text === null) return;
@@ -413,6 +432,18 @@ export function Visualizer(props: VisualizerProps) {
         {valid !== null && collapsed.length > 0 && (
           <span className="dsh-jv-meta">{tr('status.collapsed', { count: collapsed.length })}</span>
         )}
+        {valid !== null && view === 'tree' && (
+          <button
+            type="button"
+            className="dsh-jv-icon-button"
+            aria-label={tr('tree.inspector')}
+            title={tr('tree.inspector')}
+            aria-pressed={inspectorOpen}
+            onClick={() => setInspectorOpen((open) => !open)}
+          >
+            <Icon name="panel" />
+          </button>
+        )}
       </div>
 
       {valid !== null && valid.warnings.length > 0 && (
@@ -438,6 +469,7 @@ export function Visualizer(props: VisualizerProps) {
                     inspect={valid.inspect}
                     t={tr}
                     onShowSource={showSource}
+                    inspectorOpen={inspectorOpen}
                   />
                 )
                 : problemText(analysis as Exclude<DocumentAnalysis, { kind: 'valid' }>, tr, reveal, showSource)}
