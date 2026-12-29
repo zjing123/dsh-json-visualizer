@@ -1,85 +1,225 @@
 # JSON/YAML Visualizer
 
-GitHub 仓库：https://github.com/zjing123/dsh-json-visualizer
+在 DeepSeek Harness（DSH）右侧栏的文件预览中，以 **图形**、**树** 和 **只读源码** 三种视图查看 JSON、JSONC、YAML、YML 文件。
 
-在 DeepSeek Harness（DSH）右侧栏的文件预览中，以交互式图形查看 JSON、JSONC、YAML 和 YML 文件。它是 [orca-json-visualizer](https://github.com/faisalmuhammad/orca-json-visualizer) 的 DSH 只读移植：保留 Orca 的 JSON/JSONC/YAML 解析适配、大整数/注释/锚点处理和图形交互，不搬入 Monaco 编辑器。
+本插件是 [orca-json-visualizer](https://github.com/faisalmuhammad/orca-json-visualizer) 的 DSH 只读移植，并参考 [JSON-handle](https://jsonhandle.com/) 的树视图与节点面板展示方式。预览只读，不修改文件、不发起模型请求、不上传文件内容。
 
-## 组件架构
+## 目录
 
-DSH 的 Client 插件以包为单位加载，一个包只能提供一个 Client 入口。为了能分别启停 JSON 和 YAML 两种格式的预览，本仓库拆成一个纯 bundle 包和两个组件包：
-
-| 包 | 位置 | 作用 |
-| --- | --- | --- |
-| `dsh-json-visualizer`（顶层 bundle） | 仓库根目录 | 只声明 `dsh.bundle.patch`，通过 `cordis.patch.yml` 插入下面两个组件行；同时导出根目录的插件元数据 |
-| `dsh-json-visualizer`（JSON 组件） | `components/json/` | 处理 `.json`、`.jsonc`，注册预览、Host Worker 路由和设置页项 |
-| `dsh-yaml-visualizer`（YAML 组件） | `components/yaml/` | 处理 `.yaml`、`.yml`，注册预览、Host Worker 路由和设置页项 |
-
-- 两个组件行 id 为 `json-visualizer` 和 `yaml-visualizer`，可在“插件”页分别关闭；关闭 JSON 组件后 YAML 预览仍可用，反之亦然。
-- 两个组件各自注册同一个 `plugins.bundle.config` 槽位的 `dsh-json-visualizer` 设置页，用不同的 `priority`（JSON 为 0，YAML 为 1）共存；只有生效的那一项会渲染。
-- JSON 组件与顶层 bundle 共用包名 `dsh-json-visualizer`：根 `package.json` 的 `exports["."]` 指向 `components/json/index.js`，让 Loader 按包名解析到 JSON 组件的 Host 入口，`components/json/package.json` 提供 `dsh.client` 和 `./client` 导出。
-- 顶层 bundle 通过 `file:./components/json` 和 `file:./components/yaml` 声明组件依赖；本地开发或 `link:` 安装后需要在插件根目录执行一次 `npm install`，让组件进入 `node_modules`。
-
-## 使用
-
-1. 在右侧栏的“文件”页打开一个 `.json`、`.jsonc`、`.yaml` 或 `.yml` 文件。
-2. 预览默认使用对应格式的 **JSON 可视化** 或 **YAML 可视化**，打开后默认显示 **树** 视图。也可以点预览头部的查看器菜单，在可视化器、**代码** 和 **纯文本** 之间切换。
-3. 在侧边栏的 **插件** 页打开本插件，可以分别开关 JSON 和 YAML 组件，并修改 **默认显示类型**（图形 / 树 / 源码）；该偏好保存在当前浏览器中，两个组件共享。
-4. 在“图形”页可以：
-   - 拖动平移、滚轮缩放；底部工具条提供聚焦根节点、适应画布、放大/缩小、四种布局方向、全部折叠/展开和网格开关。
-   - 悬停节点查看路径、类型、源码位置和原始值；点击节点打开右侧检查器，并可“在源码中显示”。
-5. 在“树”页可以：
-   - 以可折叠的树查看对象、数组和值，展示方式对齐 JSON-handle：对象键为深灰、值为数组的键为粉色粗体、数组索引为浅粉、基础值键为绿色粗体；字符串、数字、布尔和 null 分别使用各自颜色。
-   - 悬停任意行时该行加粗并出现蓝色左边线，底部同时显示 `JSON.manual_overrides[8933]` 这类路径；当前选中行以浅蓝色圆角块高亮，初始选中根节点。
-   - 竖线只画在当前层级自己的列上；同级最后一个子项用拐角收尾，只有非最后子项的竖线会继续向下穿过子树，与 JSON-handle 的连线一致。
-   - 点击方框折叠/展开，双击键名或值也可折叠/展开；数组右侧显示元素数量徽标。
-   - 仅当数组由两个及以上键一致、值均为基础类型的对象组成时，行尾会出现表格图标，可切换为表格视图；其他数组不显示该图标。
-   - 点击任意节点会选中它。预览右上方有 **检查节点** 按钮（默认关闭）：打开后树区域右上角出现悬浮检查面板（不挤压树），布局对齐 JSON-handle 的弹窗但保持只读：
-     - **路径 / 键** 只读输入框，以及右上角关闭按钮；
-     - **复制**（字符串不带引号，其余为格式化 JSON）、**复制 JSON**、**单行 / 格式化** 切换；
-     - 当前选中节点及其子节点的 JSON 文本区，数字按源码原始写法输出，大整数不丢精度；
-     - **在源码中显示**、**展开全部**、**折叠全部**、**展开节点**、**滚动到节点**；
-     - **显示值**、**数组索引**、**数组长度** 三个显示选项。
-6. 切换到“源码”查看只读原文。源码页优先使用 DSH 自带的只读代码查看器（语法高亮、文件内查找和复制），不可用时退回纯文本；两种方式都遵循文件预览的换行开关。
-7. 无效草稿、空文件、超出图形上限和 YAML 别名问题都会在图形区域说明原因；源码仍然可以查看。
-
-## 只读与隐私
-
-- 本插件只显示当前预览已读取的文件，不修改文件，也不写入工作区。
-- 不发起模型请求，不把文件内容发送到网络。
-- 图形由本地打包的 `jsoncrack-react`、Reaflow 和 ELK worker 渲染；ELK worker 由 Host 半分别通过同源的 `/dsh-json-visualizer/elk-worker.js`（JSON 组件）和 `/dsh-yaml-visualizer/elk-worker.js`（YAML 组件）路径提供。
-- 禁用或移除本插件后，对应可视化器消失，文件仍可由 DSH 自带的“代码”和“纯文本”查看器打开；只禁用其中一个组件时，另一个格式的预览仍然有效。
-- 默认显示类型的设置保存在当前浏览器的 `localStorage` 中，不写入文件，也不会同步到其他浏览器或其他设备。
-
-## 图形与树视图上限
-
-沿用 Orca 的限制：768 KiB UTF-8 源文本、128 层嵌套、500 个节点、2,000 行对象、24,000 个扫描 token、每个字面量 4,096 个字符；YAML 最多展开 100 个别名。树视图与图形视图共用这组限制；超出时源码仍然可用。
-
-已知差异：DSH 的文件预览本身是只读的，因此没有 Orca 的 Monaco 编辑、保存、外部修改冲突处理和 Format 操作。JSONC 的注释和尾随逗号会自动识别。
-
-已知限制：
-
-- 文件预览采用整文件读取（DSH 的 `bytes-complete` 模式）。超过 768 KiB 的文件仍会先被读入，再显示图形上限；超过预览读取上限时由 DSH 报读取失败，可以切换到“代码”或“纯文本”查看器。
-- 图形的键盘操作受 JSONCrack/Reaflow 本身限制，节点检查以鼠标悬停和点击为主；源码页使用 DSH 的只读代码查看器，支持键盘查找和复制。
-- DSH 以 `file.json:42` 形式发起的行号导航不会在可视化器中定位；请切换到“代码”查看器查看该行。
-- 本次交付没有浏览器自动化 UI 测试；已验证数据层、类型检查、构建、Host worker 路由和实时 Client 插槽注册。
+- [安装](#安装)
+- [使用](#使用)
+- [组件与独立启停](#组件与独立启停)
+- [只读与隐私](#只读与隐私)
+- [限制与已知问题](#限制与已知问题)
+- [常见问题](#常见问题)
+- [开发与维护](#开发与维护)
+- [English](#english)
+- [许可证与致谢](#许可证与致谢)
 
 ## 安装
 
-在 DSH 的 **插件（Plugins）** 页面选择 **添加插件（Add plugin）**，选择本地目录 `dsh-json-visualizer`（或按所用 DSH 版本的本地插件安装方式安装）。插件行 id 为 `json-yaml-visualizer`，bundle 包名为 `dsh-json-visualizer`，内部包含 `json-visualizer` 和 `yaml-visualizer` 两个组件行。
+### 环境要求
 
-如果使用本地目录或 `link:` 方式安装，安装后请在插件根目录执行一次：
+- DSH `0.4.0-rc.1` 或兼容版本（插件声明 `engines.dsh: ^0.4.0-rc.1`）。
+- 从 GitHub 安装时需要本机能访问 GitHub；无法访问时请使用[本地目录安装](#方式二从本地目录安装)。
+- 本地目录安装需要本机已安装 Node.js（包含 `npm`），用于建立组件依赖链接。
+- 仓库已包含全部构建产物，**不需要**为了安装而执行构建。
+
+### 方式一：在 DSH 中通过 GitHub 地址安装（推荐）
+
+1. 打开 DSH 左侧栏的 **插件** 页面。
+2. 点击 **添加插件**。
+3. 在 **包名或地址** 中填入仓库地址：
+
+   ```text
+   https://github.com/zjing123/dsh-json-visualizer
+   ```
+
+4. 点击 **安装**，等待安装完成。
+5. 如果 DSH 提示需要重启，请按提示重启 DSH。
+6. 在插件列表中确认 **JSON/YAML 可视化**（包名 `dsh-json-visualizer`）已启用。打开插件详情，在 **包含的组件** 中确认以下两个组件均已启用：
+   - **JSON 可视化**（`dsh-json-visualizer`）
+   - **YAML 可视化**（`dsh-yaml-visualizer`）
+7. 在右侧栏 **文件** 页打开一个 `.json`、`.jsonc`、`.yaml` 或 `.yml` 文件，在预览的查看器菜单中选择对应的可视化器即可。
+
+安装完成后应能看到：
+
+- 插件列表中新增 **JSON/YAML 可视化**；
+- 文件预览的查看器菜单中新增 **JSON 可视化** 或 **YAML 可视化**（按文件扩展名显示）；
+- 插件详情页的 **设置** 中出现 **默认显示类型**。
+
+### 方式二：从本地目录安装
+
+> DSH 对本地目录使用链接安装，不会自动安装插件自己的组件依赖，因此需要在插件目录先执行一次 `npm install`。
+
+1. 克隆或下载本仓库：
+
+   ```sh
+   git clone https://github.com/zjing123/dsh-json-visualizer.git
+   cd dsh-json-visualizer
+   ```
+
+2. 在插件目录安装两个 `file:` 组件依赖：
+
+   ```sh
+   npm install
+   ```
+
+3. 在 DSH 的 **插件** 页面点击 **添加插件**。
+4. 在 **包名或地址** 中填入插件目录的**绝对路径**（例如 `/Users/name/dsh-json-visualizer`），点击 **安装**。
+5. 按提示重启 DSH（如需要），然后确认插件及两个组件已启用。
+6. 打开 JSON/YAML 文件验证预览。
+
+### 更新、卸载与重新安装
+
+- **卸载**：在 **插件** 页面打开本插件，点击 **卸载**；两个组件及其预览会一起移除。
+- **更新（GitHub 安装）**：先卸载旧版，再按[方式一](#方式一在-dsh-中通过-github-地址安装推荐)重新安装。DSH 对非内置插件不提供原地更新。
+- **更新（本地目录安装）**：在插件目录执行 `git pull && npm install`，然后重启 DSH；如果仍显示旧版本，可卸载后重新添加本地目录。
+- **只启用一种格式**：打开插件详情，在 **包含的组件** 中关闭 **JSON 可视化** 或 **YAML 可视化**。关闭后对应格式的预览消失，另一种格式不受影响，文件仍可通过 DSH 自带的 **代码** 和 **纯文本** 查看器打开。
+
+## 使用
+
+### 打开文件并选择查看器
+
+在右侧栏的 **文件** 页打开 `.json`、`.jsonc`、`.yaml` 或 `.yml` 文件。预览默认使用对应格式的可视化器（JSON 或 YAML），默认显示 **树** 视图。也可以点击预览头部的查看器菜单，在可视化器、**代码** 和 **纯文本** 之间切换。
+
+### 图形视图
+
+- 拖动平移、滚轮缩放；
+- 底部工具条提供聚焦根节点、适应画布、放大/缩小、四种布局方向、全部折叠/展开和网格开关；
+- 悬停节点查看路径、类型、源码位置和原始值；
+- 点击节点可定位源码，并可使用“在源码中显示”。
+
+### 树视图
+
+- 按数据类型着色，键与值采用接近 JSON-handle 的配色：对象键、数组键、数组索引和基础值键使用不同颜色；
+- 点击方框折叠/展开节点，也可双击键名或值折叠/展开；
+- 悬停任意行时显示当前路径（例如 `JSON.manual_overrides[8933]`），底部状态栏同步显示；
+- 数组右侧显示元素数量徽标；
+- 由两个及以上键一致、值均为基础类型的对象组成的数组，行尾会显示表格图标，可在表格视图和树视图之间切换；
+- 点击任意节点会选中它，当前选中行以浅色背景高亮。
+
+### 节点检查面板
+
+预览右上角的 **检查节点** 按钮可打开悬浮检查面板（默认关闭，不挤压树区域）。面板布局参考 JSON-handle 的节点弹窗，但保持只读：
+
+- **路径 / 键**：只读输入框；
+- **复制**：复制节点值（字符串不带引号，其余为格式化 JSON）；
+- **复制 JSON**：复制当前选中节点及其子节点的 JSON，数字按源码中的原始写法输出，大整数不会丢失精度；
+- **单行 / 格式化**：切换 JSON 文本区显示方式；
+- **在源码中显示**、**展开全部**、**折叠全部**、**展开节点**、**滚动到节点**；
+- **显示值**、**数组索引**、**数组长度**：控制树中对应内容的显示。
+
+### 源码视图
+
+以只读方式展示原始文本。优先使用 DSH 自带的只读代码查看器（语法高亮、文件内查找和复制），不可用时退回纯文本；两种方式都遵循文件预览的换行开关。
+
+### 默认显示类型
+
+在 **插件** 页面打开 **JSON/YAML 可视化**，在 **设置** 中修改 **默认显示类型**（图形 / 树 / 源码）。该偏好保存在当前浏览器中，两个组件共享，不影响其他浏览器或设备。
+
+## 组件与独立启停
+
+DSH 的 Client 插件以包为单位加载，一个包只能提供一个 Client 入口。为了能分别启停 JSON 和 YAML 的预览，本仓库由一个纯 bundle 包和两个组件包组成：
+
+| 格式 | 组件 | 文件扩展名 | 组件行 id | 包名 |
+| --- | --- | --- | --- | --- |
+| JSON | JSON 可视化 | `.json`、`.jsonc` | `json-visualizer` | `dsh-json-visualizer` |
+| YAML | YAML 可视化 | `.yaml`、`.yml` | `yaml-visualizer` | `dsh-yaml-visualizer` |
+
+- 顶层包 `dsh-json-visualizer` 是 bundle，只负责通过 `cordis.patch.yml` 插入两个组件行，并提供插件页的标题、描述和图标。
+- 两个组件默认都启用，可在插件详情页的 **包含的组件** 中分别开关。
+- 两个组件各自注册同一个设置页（键为 `dsh-json-visualizer`），JSON 组件的 `settingsPriority` 为 `0`，YAML 组件为 `1`。两个注册可以共存，当前生效的设置页由仍启用的组件中优先级最低的一项提供；关闭 JSON 组件后，YAML 组件会自动接管设置页。
+- JSON 组件与顶层 bundle 共用包名 `dsh-json-visualizer`；根 `package.json` 的 `exports["."]` 指向 `components/json/index.js`，让 Loader 按包名解析到 JSON 组件的 Host 入口。
+
+## 只读与隐私
+
+- 只显示当前预览已读取的文件，不修改文件，也不写入工作区；
+- 不发起模型请求，不把文件内容发送到网络；
+- 图形由本地打包的 `jsoncrack-react`、Reaflow 和 ELK worker 渲染；ELK worker 由 Host 半分别通过同源路径提供：
+  - JSON 可视化：`/dsh-json-visualizer/elk-worker.js`
+  - YAML 可视化：`/dsh-yaml-visualizer/elk-worker.js`
+- 默认显示类型保存在当前浏览器的 `localStorage` 中，不写入文件，也不会同步到其他浏览器或其他设备；
+- 禁用或移除插件后，对应可视化器消失，文件仍可由 DSH 自带的 **代码** 和 **纯文本** 查看器打开。
+
+## 限制与已知问题
+
+- **只读**：DSH 文件预览本身只读，因此不支持 Orca 的 Monaco 编辑、保存、外部修改冲突处理和 Format 操作。JSONC 注释和尾随逗号会自动识别。
+- **图形与树上限**：沿用 Orca 限制：768 KiB UTF-8 源文本、128 层嵌套、500 个节点、2,000 行对象、24,000 个扫描 token、每个字面量 4,096 个字符；YAML 最多展开 100 个别名。超出时源码仍然可用。
+- **整文件读取**：文件预览以 `bytes-complete` 模式读取整文件；超过 768 KiB 的文件仍会先读入再显示图形上限，超过 DSH 预览读取上限时由 DSH 报读取失败，可切换到 **代码** 或 **纯文本**。
+- **行号导航**：DSH 以 `file.json:42` 形式发起的行号导航不会在可视化器中定位，请在 **代码** 查看器中查看对应行。
+- **图形键盘操作**：受 JSONCrack/Reaflow 限制，图形视图以鼠标悬停、点击和工具条操作为主；源码视图支持 DSH 的键盘查找和复制。
+- **界面测试**：目前没有浏览器自动化 UI 测试；验证范围包括数据层测试、类型检查、双入口构建、静态渲染测试和实时 Client 插槽注册，实际点击/视觉细节请在浏览器中确认。
+
+## 常见问题
+
+### 插件页已安装，但文件预览的查看器菜单没有可视化器？
+
+1. 确认插件和对应组件在插件详情页处于启用状态；
+2. 确认文件扩展名属于 `.json`、`.jsonc`、`.yaml`、`.yml`；
+3. 刷新 DSH 页面或重启 DSH 后重新打开文件；
+4. 确认插件安装时没有报错；从 GitHub 安装时检查本机能否访问 GitHub。
+
+### 本地目录安装后组件缺失或加载失败？
+
+本地目录采用链接安装，必须先进入插件目录执行：
 
 ```sh
 npm install
 ```
 
-这样两个 `file:` 组件依赖会在 `node_modules/` 中建立链接，DSH 才能解析到组件；`package-lock.json` 已提交，便于复现。若通过打包后的 npm/GitHub 包安装，包管理器会按 `dependencies` 自动安装组件。
+然后重启 DSH。若仍然失败，可尝试卸载插件后重新添加本地目录。
 
-组件构建产物（`components/json/client.js`、`components/yaml/client.js`）、Host 入口、locale 和图标，以及共享的 `lib/assets/elk-worker.min.js` 均已在仓库内，运行时不需要 Node.js 或构建步骤。
+### 为什么会有两个组件？
 
-## 维护构建
+DSH 要求一个包只提供一个 Client 入口，而 JSON 和 YAML 需要能分别启停，因此拆成两个组件。只关闭其中一个时，另一种格式仍然可用。
 
-仓库内的 `build/` 是构建工具目录。首次使用：
+### 为什么 JSON 组件和顶层插件包同名？
+
+顶层包 `dsh-json-visualizer` 是 bundle，JSON 组件沿用了同一个名字以便插件页保持统一名称；YAML 组件使用独立包名 `dsh-yaml-visualizer`。DSH 通过 bundle 的 `dependencies` 绑定组件行，根 `exports["."]` 指向 JSON 组件入口。详细结构见[开发与维护](#开发与维护)。
+
+### 支持编辑和保存吗？
+
+不支持。本插件是只读预览；需要修改文件时，请在外部编辑器或其他工具中保存后，再回到 DSH 查看。
+
+### 文件太大、结构太复杂怎么办？
+
+图形和树视图有上限（见[限制与已知问题](#限制与已知问题)）；超过上限时仍可通过 **源码** 或 **代码** 查看内容。
+
+### 如何只使用 JSON 或只使用 YAML？
+
+在插件详情的 **包含的组件** 中关闭不需要的组件即可。关闭 JSON 后，YAML 组件会接管默认显示类型设置页。
+
+## 开发与维护
+
+### 仓库结构
+
+```text
+.
+├── components/
+│   ├── json/                 # JSON 组件：package.json、Host index.js、client.js、locale、图标
+│   └── yaml/                 # YAML 组件：同上
+├── src/
+│   └── client/
+│       ├── entries/          # json.ts / yaml.ts 两个 Client 入口
+│       ├── format-plugin.ts  # 创建组件 Client 插件（预览、设置页、样式、locale）
+│       ├── Visualizer.tsx    # 图形/树/源码三种视图
+│       ├── TreeView.tsx      # 树视图与节点检查面板
+│       ├── SettingsPage.tsx  # 默认显示类型设置页
+│       ├── subset.ts         # 节点 JSON 序列化
+│       ├── preferences.ts    # 跨组件同步的浏览器偏好
+│       ├── locales.ts
+│       └── visualizer.css
+├── build/                    # 构建工具（esbuild、TypeScript、数据层测试）
+├── lib/assets/               # 共享 ELK worker
+├── locale/                   # bundle 级元数据（标题、描述）
+├── cordis.patch.yml          # 插入两个组件行的 bundle patch
+└── package.json              # 顶层 bundle 包
+```
+
+### 构建与测试
+
+仓库内的 `build/` 是构建工具目录：
 
 ```sh
 cd build
@@ -90,21 +230,52 @@ npm run test:data
 npm run licenses
 ```
 
-- `npm run build` 会按两个入口 `src/client/entries/json.ts`、`src/client/entries/yaml.ts` 分别打包到 `components/json/client.js` 和 `components/yaml/client.js`，并写入 `build/meta.json` 供许可证收集使用；两个模块的 bundler id 分别为 `dsh-json-visualizer` 和 `dsh-yaml-visualizer`。
-- `npm run typecheck` 会临时把根 `node_modules`（存放组件链接）挪开，改用 `build/node_modules` 的类型依赖检查，完成后恢复。
-- `npm run test:data` 运行 JSON/JSONC/YAML 数据层样例；`npm run licenses` 在依赖变化后刷新 `THIRD_PARTY_NOTICES.md` 和 `licenses/`。插件运行时不需要安装这些构建依赖。
+- `npm run build`：按两个入口 `src/client/entries/json.ts`、`src/client/entries/yaml.ts` 分别构建到 `components/json/client.js` 和 `components/yaml/client.js`，模块 id 分别为 `dsh-json-visualizer` 和 `dsh-yaml-visualizer`；
+- `npm run typecheck`：临时移开根 `node_modules`（组件链接），使用 `build/node_modules` 的类型依赖检查后恢复；
+- `npm run test:data`：JSON/JSONC/YAML 数据层样例测试；
+- `npm run licenses`：依赖变化后刷新 `THIRD_PARTY_NOTICES.md` 和 `licenses/`；
+- 插件运行时不需要这些构建依赖。
 
 ### 新增格式（例如 XML 或 TOML）
 
-1. 新建 `components/xml/`，包含 `package.json`（独立包名、`dsh.client`、`exports` 提供 `.`、`./client`、`./package.json`、`./locale/*.json`、`./icon`）、`index.js`（注册 Worker 路由，可复用共享的 `lib/assets/elk-worker.min.js`）、locale、图标和构建出的 `client.js`。
-2. 在 `src/client/entries/xml.ts` 里调用 `createFormatPlugin`，给出唯一 `id`、`extensions`、`titleKey`、`localeNamespace` 和 `settingsPriority`（建议每个组件递增，避免设置页键冲突）。
-3. 在 `build/build-plugin.mjs` 的 `targets` 中追加一项；在根 `package.json` 的 `dependencies` 中加 `file:` 依赖；在 `cordis.patch.yml` 中插入新组件行；重新执行 `npm install`、`npm run build`。
-4. 如果新组件与顶层 bundle 或其他包重名，需要同时处理 Node 包解析（参见上面的 JSON 组件说明）；建议新组件使用独立包名。
+1. 新建 `components/xml/`，包含 `package.json`（独立包名、`dsh.client`，`exports` 提供 `.`、`./client`、`./package.json`、`./locale/*.json`、`./icon`）、Host `index.js`（注册 Worker 路由，可复用 `lib/assets/elk-worker.min.js`）、locale、图标和构建出的 `client.js`。
+2. 在 `src/client/entries/xml.ts` 中调用 `createFormatPlugin`，提供唯一 `id`、`extensions`、`titleKey`、`localeNamespace` 和 `settingsPriority`。后注册组件的 `settingsPriority` 建议递增，避免设置页键冲突。
+3. 在 `build/build-plugin.mjs` 的 `targets` 中追加构建目标。
+4. 在根 `package.json` 的 `dependencies` 中加入 `"dsh-xml-visualizer": "file:./components/xml"`。
+5. 在 `cordis.patch.yml` 中插入新组件行，并重新执行：
 
-## English summary
+   ```sh
+   npm install
+   cd build && npm run typecheck && npm run build && npm run test:data
+   ```
 
-A read-only JSON/JSONC/YAML graph, tree and source viewer for the right Sidebar file preview. The plugin is a bundle with two independently toggleable Client components, `dsh-json-visualizer` (JSON/JSONC) and `dsh-yaml-visualizer` (YAML/YML), listed as the `json-visualizer` and `yaml-visualizer` rows on the Plugins page. Open a supported file and pick the matching visualizer in the preview's viewer menu (selected by default; the tree view opens first). The tree colors values by type and has a floating, read-only **Inspect node** panel aligned with JSON-handle: path and key fields, copy / copy JSON, single-line and formatted JSON, expand/collapse/scroll actions, and show-value/index/length options. The Plugins page holds a shared **Default view** setting stored in the current browser. The plugin never modifies files, makes no model requests, and does not send file contents anywhere. The only Host routes it adds serve the packaged ELK worker for each component.
+新组件建议使用独立包名，避免与顶层 bundle 重名带来的解析处理。
+
+### 实时验证记录
+
+本次改动在 DSH `0.4.0-rc.1` 上验证：
+
+- 两个组件行 `include:json-visualizer`、`include:yaml-visualizer` 均为 active；
+- `sidebar.right.tab.document` 中存在 `dsh-json-visualizer` 与 `dsh-yaml-visualizer` 两个预览；
+- `plugins.bundle.config` 中两个组件以 priority 0 / 1 共存；禁用 JSON 组件后仅 YAML 预览保留，设置页切到 YAML 组件；随后已重新启用 JSON。
+
+## English
+
+A read-only JSON/JSONC/YAML/YML visualizer for the DSH right Sidebar file preview. It provides a graph view, a type-colored tree view, a source view, and a floating read-only node inspector modeled on JSON-handle.
+
+**Install in DSH:** open **Plugins**, click **Add plugin**, enter `https://github.com/zjing123/dsh-json-visualizer`, and install. If DSH asks to restart, restart it. For a local checkout instead, run `npm install` inside the cloned plugin directory first (DSH links the directory), then add its absolute path in **Add plugin**.
+
+The bundle contains two independently toggleable components, `dsh-json-visualizer` (JSON/JSONC) and `dsh-yaml-visualizer` (YAML/YML). On the Plugins page you can disable either format, and set the shared **Default view** (Graph / Tree / Source). Previews never modify files, make model requests, or send file contents anywhere.
 
 ## 许可证与致谢
 
-本插件自己的集成代码和图标使用 MIT 许可证。树视图的配色、行高亮、数量徽标、表格切换和节点检查面板的信息组织参考 [JSON-handle](https://jsonhandle.com/) 的展示方式，未复制其源码；节点检查面板改用了 DSH 的侧栏布局、设计变量和复制交互，并采用悬浮只读布局。Orca 适配代码来自 MIT 许可的 orca-json-visualizer；图形组件 jsoncrack-react 和 Reaflow 使用 Apache-2.0；ELK 使用 EPL-2.0；jsonc-parser 使用 MIT；yaml 使用 ISC。完整清单和许可证文本见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) 与 `licenses/`。
+本插件自己的集成代码和图标使用 MIT 许可证。
+
+- 树视图的配色、行高亮、数量徽标、表格切换和节点检查面板的信息组织参考 [JSON-handle](https://jsonhandle.com/) 的展示方式，未复制其源码；
+- Orca 适配代码来自 MIT 许可的 [orca-json-visualizer](https://github.com/faisalmuhammad/orca-json-visualizer)；
+- 图形组件 `jsoncrack-react` 和 Reaflow 使用 Apache-2.0；
+- ELK 使用 EPL-2.0；
+- `jsonc-parser` 使用 MIT；
+- `yaml` 使用 ISC。
+
+完整清单和许可证文本见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) 与 `licenses/`。
