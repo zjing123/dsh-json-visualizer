@@ -1,6 +1,6 @@
 {
   "meta": {
     "title": "JSON/YAML Visualizer",
-    "description": "Adds a JSON/YAML Visualizer renderer to the right Sidebar file preview for .json, .jsonc, .yaml and .yml files. Open a file and choose JSON/YAML Visualizer in the preview's viewer menu (it is selected by default), then inspect the data as an interactive graph, switch to a read-only source view, and click a node for its path, type and original value. The preview never modifies files; the original content remains available from the Code and Plain text viewers."
+    "description": "Adds a JSON/YAML Visualizer renderer to the right Sidebar file preview for .json, .jsonc, .yaml and .yml files. Open a file and choose JSON/YAML Visualizer in the preview's viewer menu (it is selected by default) to inspect data as a graph, a collapsible tree colored by data type, or a read-only source view. Hover a tree row to see its path; the graph supports zooming and layout changes; the source view uses DSH's read-only code viewer. The preview never modifies files; the original content remains available from the Code and Plain text viewers."
   }
 }

@@ -11,8 +11,12 @@ GitHub 仓库：https://github.com/zjing123/dsh-json-visualizer
 3. 在“图形”页可以：
    - 拖动平移、滚轮缩放；底部工具条提供聚焦根节点、适应画布、放大/缩小、四种布局方向、全部折叠/展开和网格开关。
    - 悬停节点查看路径、类型、源码位置和原始值；点击节点打开右侧检查器，并可“在源码中显示”。
-   - 切换到“源码”查看只读原文。源码页优先使用 DSH 自带的只读代码查看器（语法高亮、文件内查找和复制），不可用时退回纯文本；两种方式都遵循文件预览的换行开关。
-4. 无效草稿、空文件、超出图形上限和 YAML 别名问题都会在图形区域说明原因；源码仍然可以查看。
+4. 在“树”页可以：
+   - 以可折叠的树查看对象、数组和值；对象、数组、字符串、数字、布尔和 null 使用不同颜色。
+   - 悬停任意行时，底部显示从 `JSON.manual_overrides[8933]` 这类路径；点击方框或键名折叠/展开节点。
+   - 数组显示元素数量，包含对象的数组还会显示一个网格提示。
+5. 切换到“源码”查看只读原文。源码页优先使用 DSH 自带的只读代码查看器（语法高亮、文件内查找和复制），不可用时退回纯文本；两种方式都遵循文件预览的换行开关。
+6. 无效草稿、空文件、超出图形上限和 YAML 别名问题都会在图形区域说明原因；源码仍然可以查看。
 
 ## 只读与隐私
 
@@ -21,9 +25,9 @@ GitHub 仓库：https://github.com/zjing123/dsh-json-visualizer
 - 图形由本地打包的 `jsoncrack-react`、Reaflow 和 ELK worker 渲染；ELK worker 由本插件的 Host 半通过同源的 `/dsh-json-visualizer/elk-worker.js` 路径提供。
 - 禁用或移除本插件后，“JSON/YAML 可视化”渲染器消失，文件仍可由 DSH 自带的“代码”和“纯文本”查看器打开。
 
-## 图形上限
+## 图形与树视图上限
 
-沿用 Orca 的限制：768 KiB UTF-8 源文本、128 层嵌套、500 个节点、2,000 行对象、24,000 个扫描 token、每个字面量 4,096 个字符；YAML 最多展开 100 个别名。超出时源码仍然可用。
+沿用 Orca 的限制：768 KiB UTF-8 源文本、128 层嵌套、500 个节点、2,000 行对象、24,000 个扫描 token、每个字面量 4,096 个字符；YAML 最多展开 100 个别名。树视图与图形视图共用这组限制；超出时源码仍然可用。
 
 已知差异：DSH 的文件预览本身是只读的，因此没有 Orca 的 Monaco 编辑、保存、外部修改冲突处理和 Format 操作。JSONC 的注释和尾随逗号会自动识别。
 
@@ -57,7 +61,7 @@ npm run licenses
 
 ## English summary
 
-A read-only JSON/JSONC/YAML graph renderer for the right Sidebar file preview. Open a supported file, pick **JSON/YAML Visualizer** in the preview's viewer menu (selected by default), then inspect the graph, switch to the source view, and use the node inspector. The plugin never modifies files, makes no model requests, and does not send file contents anywhere. The only Host route it adds serves the packaged ELK worker.
+A read-only JSON/JSONC/YAML viewer for the right Sidebar file preview. Open a supported file and pick **JSON/YAML Visualizer** in the preview's viewer menu (selected by default) to inspect data as an interactive graph, a collapsible tree colored by data type, or a read-only source view. The plugin never modifies files, makes no model requests, and does not send file contents anywhere. The only Host route it adds serves the packaged ELK worker.
 
 ## 许可证与致谢
 

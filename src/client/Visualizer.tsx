@@ -8,6 +8,7 @@ import {
 import { LIMITS, pathLabel } from './data/json';
 import { GraphTooltip } from './GraphTooltip';
 import { en } from './locales';
+import { TreeView } from './TreeView';
 import { typeLabel } from './type-label';
 
 type Translate = (key: string, params?: Record<string, string | number>) => string;
@@ -213,7 +214,7 @@ export function Visualizer(props: VisualizerProps) {
   );
   const valid = analysis?.kind === 'valid' ? analysis as ValidAnalysis : null;
 
-  const [view, setView] = useState<'graph' | 'source'>('graph');
+  const [view, setView] = useState<'graph' | 'tree' | 'source'>('graph');
   const [direction, setDirection] = useState<LayoutDirection>('RIGHT');
   const [grid, setGrid] = useState(true);
   const [selected, setSelected] = useState<NodeData | null>(null);
@@ -379,6 +380,17 @@ export function Visualizer(props: VisualizerProps) {
             {tr('view.graph')}
           </button>
           <button
+            id={`${tabsId}-tab-tree`}
+            type="button"
+            role="tab"
+            className="dsh-jv-tab"
+            aria-selected={view === 'tree'}
+            aria-controls={`${tabsId}-panel-tree`}
+            onClick={() => setView('tree')}
+          >
+            {tr('view.tree')}
+          </button>
+          <button
             id={`${tabsId}-tab-source`}
             type="button"
             role="tab"
@@ -410,7 +422,28 @@ export function Visualizer(props: VisualizerProps) {
       )}
 
       <div className="dsh-jv-main">
-        {view === 'graph'
+        {view === 'tree'
+          ? (
+            <section
+              id={`${tabsId}-panel-tree`}
+              role="tabpanel"
+              aria-labelledby={`${tabsId}-tab-tree`}
+              className="dsh-jv-pane"
+            >
+              {valid !== null
+                ? (
+                  <TreeView
+                    json={valid.json}
+                    formatLabel={formatName}
+                    inspect={valid.inspect}
+                    t={tr}
+                    onShowSource={showSource}
+                  />
+                )
+                : problemText(analysis as Exclude<DocumentAnalysis, { kind: 'valid' }>, tr, reveal, showSource)}
+            </section>
+          )
+          : view === 'graph'
           ? (
             <section
               id={`${tabsId}-panel-graph`}

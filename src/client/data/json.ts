@@ -4,7 +4,7 @@ import {
 } from 'jsonc-parser';
 
 export type LanguageMode = 'json' | 'jsonc';
-export type Translate = (key: string) => string;
+export type Translate = (key: string, params?: Record<string, string | number>) => string;
 
 /** UI bounds shared with the preview implementation. */
 export const LIMITS = { bytes: 768 * 1024, depth: 128, tokens: 24000, nodes: 500, rows: 2000, rowLength: 4096 };

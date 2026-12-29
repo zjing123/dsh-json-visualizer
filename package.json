@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "Read-only JSON/JSONC/YAML graph viewer in the DSH right Sidebar file preview.",
+  "description": "Read-only JSON/JSONC/YAML graph, tree and source viewer in the DSH right Sidebar file preview.",
   "license": "MIT",
   "main": "lib/index.js",
   "exports": {
