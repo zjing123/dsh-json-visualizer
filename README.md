@@ -12,9 +12,10 @@ GitHub 仓库：https://github.com/zjing123/dsh-json-visualizer
    - 拖动平移、滚轮缩放；底部工具条提供聚焦根节点、适应画布、放大/缩小、四种布局方向、全部折叠/展开和网格开关。
    - 悬停节点查看路径、类型、源码位置和原始值；点击节点打开右侧检查器，并可“在源码中显示”。
 4. 在“树”页可以：
-   - 以可折叠的树查看对象、数组和值；对象、数组、字符串、数字、布尔和 null 使用不同颜色。
-   - 悬停任意行时，底部显示从 `JSON.manual_overrides[8933]` 这类路径；点击方框或键名折叠/展开节点。
-   - 数组显示元素数量，包含对象的数组还会显示一个网格提示。
+   - 以可折叠的树查看对象、数组和值，展示方式对齐 JSON-handle：对象键为深灰、值为数组的键为粉色粗体、数组索引为浅粉、基础值键为绿色粗体；字符串、数字、布尔和 null 分别使用各自颜色。
+   - 悬停任意行时该行加粗并出现蓝色左边线，底部同时显示 `JSON.manual_overrides[8933]` 这类路径；当前选中行以浅蓝色圆角块高亮，初始选中根节点。
+   - 点击方框折叠/展开，双击键名或值也可折叠/展开；数组右侧显示元素数量徽标。
+   - 仅当数组由两个及以上键一致、值均为基础类型的对象组成时，行尾会出现表格图标，可切换为表格视图；其他数组不显示该图标。
 5. 切换到“源码”查看只读原文。源码页优先使用 DSH 自带的只读代码查看器（语法高亮、文件内查找和复制），不可用时退回纯文本；两种方式都遵循文件预览的换行开关。
 6. 无效草稿、空文件、超出图形上限和 YAML 别名问题都会在图形区域说明原因；源码仍然可以查看。
 
@@ -65,4 +66,4 @@ A read-only JSON/JSONC/YAML viewer for the right Sidebar file preview. Open a su
 
 ## 许可证与致谢
 
-本插件自己的集成代码和图标使用 MIT 许可证。Orca 适配代码来自 MIT 许可的 orca-json-visualizer；图形组件 jsoncrack-react 和 Reaflow 使用 Apache-2.0；ELK 使用 EPL-2.0；jsonc-parser 使用 MIT；yaml 使用 ISC。完整清单和许可证文本见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) 与 `licenses/`。
+本插件自己的集成代码和图标使用 MIT 许可证。树视图的配色、行高亮、数量徽标和表格切换参考 [JSON-handle](https://jsonhandle.com/) 的展示方式，未复制其源码。Orca 适配代码来自 MIT 许可的 orca-json-visualizer；图形组件 jsoncrack-react 和 Reaflow 使用 Apache-2.0；ELK 使用 EPL-2.0；jsonc-parser 使用 MIT；yaml 使用 ISC。完整清单和许可证文本见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) 与 `licenses/`。
