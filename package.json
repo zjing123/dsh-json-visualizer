@@ -1,0 +1,44 @@
+{
+  "name": "dsh-json-visualizer",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Read-only JSON/JSONC/YAML graph viewer in the DSH right Sidebar file preview.",
+  "license": "MIT",
+  "main": "lib/index.js",
+  "exports": {
+    ".": "./lib/index.js",
+    "./client": "./lib/client.js",
+    "./package.json": "./package.json",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg"
+  },
+  "files": [
+    "lib",
+    "cordis.patch.yml",
+    "locale/*.json",
+    "icon.svg",
+    "README.md",
+    "THIRD_PARTY_NOTICES.md",
+    "licenses"
+  ],
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "inject": [
+        "@deepseek-ai/dsh-client-ui-sidebar-documentpreview"
+      ]
+    }
+  },
+  "engines": {
+    "dsh": "^0.4.0-rc.1"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/zjing123/dsh-json-visualizer.git"
+  },
+  "homepage": "https://github.com/zjing123/dsh-json-visualizer#readme"
+}

@@ -1,0 +1,6 @@
+node_modules/
+build/meta.json
+build/test-data.cjs
+*.tgz
+.DS_Store
+npm-debug.log*

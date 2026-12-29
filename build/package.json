@@ -1,0 +1,37 @@
+{
+  "name": "dsh-json-visualizer-build",
+  "version": "0.1.0",
+  "description": "Build tooling for the DSH JSON/YAML Visualizer plugin",
+  "main": "index.js",
+  "scripts": {
+    "build": "node build-plugin.mjs",
+    "typecheck": "node typecheck.mjs",
+    "test:data": "node test-data.mjs",
+    "licenses": "node collect-licenses.mjs",
+    "test": "npm run typecheck && npm run test:data"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "MIT",
+  "type": "commonjs",
+  "dependencies": {
+    "esbuild": "^0.25.12",
+    "jsonc-parser": "^3.3.1",
+    "jsoncrack-react": "^1.0.5",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "yaml": "^2.9.1"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.8",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "typescript": "^5.9.3"
+  },
+  "private": true,
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/zjing123/dsh-json-visualizer.git"
+  },
+  "homepage": "https://github.com/zjing123/dsh-json-visualizer#readme"
+}
