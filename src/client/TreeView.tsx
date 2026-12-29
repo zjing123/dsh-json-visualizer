@@ -139,7 +139,7 @@ function ArrayTable({ rows, marginLeft }: { rows: Record<string, unknown>[]; mar
 
 function TreeRow({
   value, field, path, depth, parentKind, root, rootLabel, inspect, t,
-  selected, onSelect, onHover,
+  selected, onSelect, onHover, ancestors, isLast,
 }: {
   value: unknown;
   field: string;
@@ -153,6 +153,10 @@ function TreeRow({
   selected: string;
   onSelect: (id: string) => void;
   onHover: (label: string) => void;
+  /** One flag per ancestor column: whether that ancestor's guide line runs through this row. */
+  ancestors: readonly boolean[];
+  /** Whether this row is the last child of its parent; last rows close the guide line with a corner. */
+  isLast: boolean;
 }) {
   const [expanded, setExpanded] = useState(true);
   const [asTable, setAsTable] = useState(false);
@@ -176,22 +180,33 @@ function TreeRow({
       aria-selected={current}
     >
       <div className="dsh-jv-tree-row" onMouseEnter={() => onHover(label)}>
-        {Array.from({ length: depth }, (_, index) => (
-          <i key={index} className="dsh-jv-tree-guide" aria-hidden="true" />
+        {ancestors.map((line, index) => (
+          <i
+            key={index}
+            className="dsh-jv-tree-guide"
+            data-line={line ? 'true' : 'false'}
+            aria-hidden="true"
+          />
         ))}
-        {container
-          ? (
-            <button
-              type="button"
-              className="dsh-jv-tree-toggle"
-              aria-label={expanded ? t('tree.collapse') : t('tree.expand')}
-              aria-expanded={expanded}
-              onClick={toggle}
-            >
-              {expanded ? '−' : '+'}
-            </button>
-          )
-          : <span className="dsh-jv-tree-toggle-spacer" aria-hidden="true" />}
+        <span
+          className="dsh-jv-tree-anchor"
+          data-root={root ? 'true' : 'false'}
+          data-last={isLast ? 'true' : 'false'}
+        >
+          {container
+            ? (
+              <button
+                type="button"
+                className="dsh-jv-tree-toggle"
+                aria-label={expanded ? t('tree.collapse') : t('tree.expand')}
+                aria-expanded={expanded}
+                onClick={toggle}
+              >
+                {expanded ? '−' : '+'}
+              </button>
+            )
+            : <span className="dsh-jv-tree-toggle-spacer" aria-hidden="true" />}
+        </span>
         <div className="dsh-jv-tree-box">
           <span
             className="dsh-jv-tree-span"
@@ -237,7 +252,7 @@ function TreeRow({
           ? <ArrayTable rows={value as Record<string, unknown>[]} marginLeft={(depth + 1) * TOGGLE_INDENT} />
           : (
             <div role="group">
-              {entries.map(([key, child]) => (
+              {entries.map(([key, child], index) => (
                 <TreeRow
                   key={String(key)}
                   value={child}
@@ -252,6 +267,8 @@ function TreeRow({
                   selected={selected}
                   onSelect={onSelect}
                   onHover={onHover}
+                  ancestors={[...ancestors, root ? false : !isLast]}
+                  isLast={index === entries.length - 1}
                 />
               ))}
             </div>
@@ -321,6 +338,8 @@ export function TreeView({ json, formatLabel, inspect, t, onShowSource }: TreeVi
           selected={selected}
           onSelect={setSelected}
           onHover={showPath}
+          ancestors={[]}
+          isLast
         />
       </div>
       <div

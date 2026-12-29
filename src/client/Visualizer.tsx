@@ -214,7 +214,7 @@ export function Visualizer(props: VisualizerProps) {
   );
   const valid = analysis?.kind === 'valid' ? analysis as ValidAnalysis : null;
 
-  const [view, setView] = useState<'graph' | 'tree' | 'source'>('graph');
+  const [view, setView] = useState<'graph' | 'tree' | 'source'>('tree');
   const [direction, setDirection] = useState<LayoutDirection>('RIGHT');
   const [grid, setGrid] = useState(true);
   const [selected, setSelected] = useState<NodeData | null>(null);
