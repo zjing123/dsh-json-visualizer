@@ -70,6 +70,41 @@
 5. 按提示重启 DSH（如需要），然后确认插件及两个组件已启用。
 6. 打开 JSON/YAML 文件验证预览。
 
+### 方式三：命令行安装（可选）
+
+除了插件页面，也可以使用 `dsh plugin` 命令把插件装进指定 profile。把 `<profile>` 换成要使用的 profile 名称（DSH Desktop 通常为 `desktop`，以你本机实际 profile 为准）。
+
+从 GitHub 安装：
+
+```sh
+dsh plugin --profile <profile> add github:zjing123/dsh-json-visualizer
+```
+
+从本地目录安装（先按方式二在插件目录执行 `npm install`）：
+
+```sh
+dsh plugin --profile <profile> add /absolute/path/to/dsh-json-visualizer
+```
+
+从离线压缩包安装：
+
+```sh
+# 在本仓库目录生成压缩包
+npm pack
+# 安装生成的压缩包
+dsh plugin --profile <profile> add ./dsh-json-visualizer-0.1.0.tgz
+```
+
+卸载：
+
+```sh
+dsh plugin --profile <profile> remove dsh-json-visualizer
+```
+
+> 本插件目前**没有发布到 npm**，因此不能直接执行 `dsh plugin add dsh-json-visualizer` 或只输入包名安装；请使用 GitHub 地址、本地目录或 tarball。
+>
+> 仓库已包含构建产物，且 `package.json` 没有 `prepare` 等安装脚本，因此从 GitHub 安装时不需要为构建脚本做 `allowBuilds` 授权。如果以后加入了安装期构建脚本，需要按 DSH 官方文档在 profile 的 `pnpm-workspace.yaml` 中允许该包执行脚本。
+
 ### 更新、卸载与重新安装
 
 - **卸载**：在 **插件** 页面打开本插件，点击 **卸载**；两个组件及其预览会一起移除。
@@ -178,6 +213,14 @@ DSH 要求一个包只提供一个 Client 入口，而 JSON 和 YAML 需要能�
 
 顶层包 `dsh-json-visualizer` 是 bundle，JSON 组件沿用了同一个名字以便插件页保持统一名称；YAML 组件使用独立包名 `dsh-yaml-visualizer`。DSH 通过 bundle 的 `dependencies` 绑定组件行，根 `exports["."]` 指向 JSON 组件入口。详细结构见[开发与维护](#开发与维护)。
 
+### 可以直接输入 `dsh-json-visualizer` 安装吗？
+
+目前不行。本插件尚未发布到 npm，请通过 GitHub 地址、本地目录或 tarball 安装，步骤见[安装](#安装)。
+
+### 从 GitHub 安装需要允许构建脚本吗？
+
+不需要。仓库已经包含 `components/json/client.js`、`components/yaml/client.js` 等构建产物，且 `package.json` 没有 `prepare` 等安装脚本，因此不会触发 pnpm 的构建脚本授权（`allowBuilds`）。只有自行加入安装期构建脚本时才需要按 DSH 官方文档授权。
+
 ### 支持编辑和保存吗？
 
 不支持。本插件是只读预览；需要修改文件时，请在外部编辑器或其他工具中保存后，再回到 DSH 查看。
@@ -236,6 +279,10 @@ npm run licenses
 - `npm run licenses`：依赖变化后刷新 `THIRD_PARTY_NOTICES.md` 和 `licenses/`；
 - 插件运行时不需要这些构建依赖。
 
+插件的打包、安装与 profile 加载规则可参考 DSH 官方文档：[打包与安装插件](https://deepseek-harness.github.io/deepseek-harness/develop/basic/publish)。
+
+> **关于 npm 发布**：当前仓库结构使用两个 `file:` 组件依赖，且顶层 bundle 与 JSON 组件共用包名 `dsh-json-visualizer`，`package.json` 声明了 `private: true`。因此它适合通过 GitHub、本地目录或 tarball 分发，但不能直接发布到 npm；如需发布到 npm，需要调整为独立发布组件包并改用版本号依赖。
+
 ### 新增格式（例如 XML 或 TOML）
 
 1. 新建 `components/xml/`，包含 `package.json`（独立包名、`dsh.client`，`exports` 提供 `.`、`./client`、`./package.json`、`./locale/*.json`、`./icon`）、Host `index.js`（注册 Worker 路由，可复用 `lib/assets/elk-worker.min.js`）、locale、图标和构建出的 `client.js`。
@@ -264,6 +311,8 @@ npm run licenses
 A read-only JSON/JSONC/YAML/YML visualizer for the DSH right Sidebar file preview. It provides a graph view, a type-colored tree view, a source view, and a floating read-only node inspector modeled on JSON-handle.
 
 **Install in DSH:** open **Plugins**, click **Add plugin**, enter `https://github.com/zjing123/dsh-json-visualizer`, and install. If DSH asks to restart, restart it. For a local checkout instead, run `npm install` inside the cloned plugin directory first (DSH links the directory), then add its absolute path in **Add plugin**.
+
+From the command line, install it into a profile with `dsh plugin --profile <profile> add github:zjing123/dsh-json-visualizer`. The plugin is not published to npm; use the GitHub address, a local directory, or a tarball. The repository ships built client artifacts and defines no install-time build scripts, so no pnpm `allowBuilds` approval is needed.
 
 The bundle contains two independently toggleable components, `dsh-json-visualizer` (JSON/JSONC) and `dsh-yaml-visualizer` (YAML/YML). On the Plugins page you can disable either format, and set the shared **Default view** (Graph / Tree / Source). Previews never modify files, make model requests, or send file contents anywhere.
 
